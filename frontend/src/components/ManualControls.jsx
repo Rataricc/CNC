@@ -120,7 +120,7 @@ export default function ManualControls({
                         Velocidad solicitada
                     </label>
 
-                    <select
+                    {/* <select
                         id="motor-speed"
                         value={speed}
                         onChange={(event) => setSpeed(Number(event.target.value))}
@@ -128,6 +128,16 @@ export default function ManualControls({
                         <option value={50}>50 pasos/segundo</option>
                         <option value={100}>100 pasos/segundo</option>
                         <option value={150}>150 pasos/segundo</option>
+                    </select> */}
+
+                    <select
+                        id="motor-speed"
+                        value={speed}
+                        onChange={(event) => setSpeed(Number(event.target.value))}
+                    >
+                        <option value={100}>100 pasos/segundo</option>
+                        <option value={200}>200 pasos/segundo</option>
+                        <option value={300}>300 pasos/segundo</option>
                     </select>
 
                 </div>
