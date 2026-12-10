@@ -34,6 +34,8 @@ import ManualControls from "./components/ManualControls";
 
 import { CNC_CONFIG } from "./services/cncConfig";
 
+import Automation from "./pages/Automation";
+
 import "./App.css";
 
 function App() {
@@ -147,9 +149,14 @@ function App() {
 
           <nav className="sidebar-nav">
 
-            <a href="#future" className="nav-item disabled-nav">
+            {/* <a href="#future" className="nav-item disabled-nav">
               <PenTool size={18} />
               <span>Editor de dibujos</span>
+            </a> */}
+
+            <a href="#automation" className="nav-item">
+              <PenTool size={18} />
+              <span>Automatización</span>
             </a>
 
             <a href="#future" className="nav-item disabled-nav">
@@ -510,6 +517,12 @@ function App() {
           <ActivityLog logs={logs} />
 
         </section>
+        <section
+            id="automation"
+            className="activity-section automation-section-anchor"
+          >
+            <Automation />
+        </section>
 
         {/* FOOTER */}
 
@@ -521,11 +534,11 @@ function App() {
           </div>
 
           <span>
-            Proyecto CNC UTN (Facultad Regional Resistencia) · Sistema de control
+            Proyecto CNC UTN (Facultad Regional Resistencia) · Sistema de control · Mecatronica · Automatizacion · Electronica · Software
           </span>
 
           <span>
-            Enzo Villordo - Atuel Esperguin - Diaz Estefania - Lautaro Rataric
+            Enzo Villordo - Atuel Esperguin - Lautaro Rataric
           </span>
 
         </footer>
