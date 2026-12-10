@@ -2281,3 +2281,197 @@
   }
 
 }
+
+
+/* ==========================================
+   GCODE GENERATOR
+========================================== */
+
+.gcode-panel {
+  min-width: 0;
+}
+
+.gcode-description {
+  margin-top: 13px;
+  color: #8596ad;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.gcode-panel .automation-field label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.gcode-panel .automation-field label svg {
+  color: #80aeed;
+}
+
+.gcode-profile-info {
+  margin-top: 16px;
+  padding: 11px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #9db6d7;
+  background: #17283e;
+  border: 1px solid #304a69;
+  border-radius: 7px;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.gcode-profile-info svg {
+  min-width: 16px;
+  margin-top: 1px;
+}
+
+/* ==========================================
+   GCODE STATISTICS
+========================================== */
+
+.gcode-stats {
+  margin-top: 17px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.gcode-stat {
+  min-width: 0;
+  padding: 12px 10px;
+  background: #0b1523;
+  border: 1px solid #283a50;
+  border-radius: 8px;
+}
+
+.gcode-stat>span {
+  display: block;
+  color: #8395ad;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.gcode-stat>strong {
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #e7effb;
+  font-size: 13px;
+  font-family: Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   GCODE PREVIEW
+========================================== */
+
+.gcode-code-header {
+  margin-top: 21px;
+  padding: 11px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #18263a;
+  border: 1px solid #304158;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+}
+
+.gcode-code-header>div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #83b1fa;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+}
+
+.gcode-code-header>span {
+  color: #8c9eb4;
+  font-size: 9px;
+}
+
+.gcode-preview {
+  width: 100%;
+  min-height: 260px;
+  max-height: 450px;
+  display: block;
+  resize: vertical;
+  padding: 15px;
+  color: #a5dbb9;
+  background: #080f19;
+  border: 1px solid #304158;
+  border-radius: 0 0 8px 8px;
+  outline: none;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 10px;
+  line-height: 1.8;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+}
+
+.gcode-preview:focus {
+  border-color: #548bd1;
+}
+
+/* ==========================================
+   GCODE DOWNLOAD
+========================================== */
+
+.gcode-download-area {
+  margin-top: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.download-gcode-button {
+  min-height: 42px;
+  padding: 0 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: white;
+  background: #237d60;
+  border: 1px solid #399b76;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 750;
+  transition: 0.2s ease;
+}
+
+.download-gcode-button:hover {
+  background: #2b9973;
+  box-shadow: 0 4px 15px #237d6040;
+}
+
+.gcode-download-area>span {
+  color: #8295ad;
+  font-size: 9px;
+}
+
+@media (max-width: 600px) {
+
+  .gcode-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gcode-download-area {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .download-gcode-button {
+    width: 100%;
+  }
+
+}

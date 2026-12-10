@@ -15,11 +15,19 @@ import {
     FileCode,
     Settings2,
     Maximize2,
+
+    Download,
+    Gauge,
+    Clock,
+    Code2,
 } from "lucide-react";
 
 import { parseSvgText } from "../services/svgParser";
 
 import WorkArea from "../components/automation/WorkArea";
+
+import { generateGCode } from "../services/gcodeGenerator";
+
 
 export default function Automation() {
 
@@ -56,6 +64,14 @@ export default function Automation() {
     const [originX, setOriginX] = useState(10);
 
     const [originY, setOriginY] = useState(10);
+
+    // ==========================================
+    // CONFIGURACION DE G-CODE
+    // ==========================================
+
+    const [feedRate, setFeedRate] = useState(300);
+
+    const [rapidRate, setRapidRate] = useState(600);
 
     // ==========================================
     // IMPORTAR ARCHIVO
@@ -259,6 +275,118 @@ export default function Automation() {
         validConfiguration
 
     );
+
+    // ==========================================
+    // VALIDACION DE VELOCIDADES
+    // ==========================================
+
+    const validRates = (
+
+        Number.isFinite(feedRate) &&
+        feedRate >= 1 &&
+        feedRate <= 5000 &&
+
+        Number.isFinite(rapidRate) &&
+        rapidRate >= 1 &&
+        rapidRate <= 10000
+
+    );
+
+    const canGenerateGCode = Boolean(
+        canGeneratePreview && validRates
+    );
+
+
+    // ==========================================
+    // GENERACION DE G-CODE
+    // ==========================================
+
+    const gcodeResult = useMemo(() => {
+
+        if (!canGenerateGCode) {
+            return null;
+        }
+
+        try {
+
+            return generateGCode({
+
+                paths: dimensions.paths,
+
+                workWidth,
+
+                workHeight,
+
+                feedRate,
+
+                rapidRate,
+
+            });
+
+        } catch (error) {
+
+            return {
+                error: error.message,
+            };
+
+        }
+
+    }, [
+        canGenerateGCode,
+        dimensions,
+        workWidth,
+        workHeight,
+        feedRate,
+        rapidRate,
+    ]);
+
+
+    // ==========================================
+    // DESCARGAR ARCHIVO G-CODE
+    // ==========================================
+
+    function handleDownloadGCode() {
+
+        if (
+            !gcodeResult ||
+            gcodeResult.error
+        ) {
+
+            return;
+
+        }
+
+        const blob = new Blob(
+            [gcodeResult.gcode],
+            {
+                type: "text/plain;charset=utf-8",
+            }
+        );
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        const baseName = fileName
+            ? fileName.replace(/\.svg$/i, "")
+            : "cnc-job";
+
+        link.href = url;
+
+        link.download = `${baseName}.gcode`;
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
+        setTimeout(() => {
+            URL.revokeObjectURL(url);
+        }, 1000);
+
+    }
+
 
     // ==========================================
     // INTERFAZ
@@ -735,7 +863,7 @@ export default function Automation() {
 
                         )}
 
-                        <div className="automation-footer-actions">
+                        {/* <div className="automation-footer-actions">
 
                             <button
                                 type="button"
@@ -751,7 +879,233 @@ export default function Automation() {
 
                             </button>
 
-                        </div>
+                        </div> */}
+
+
+                        {/* ==========================================
+    GENERADOR G-CODE
+========================================== */}
+
+                        <section className="automation-panel gcode-panel">
+
+                            <div className="automation-section-heading">
+
+                                <div>
+                                    <span className="eyebrow">06 / GENERACION</span>
+                                    <h2>G-code Generator</h2>
+                                </div>
+
+                                <Code2 size={21} />
+
+                            </div>
+
+                            <p className="gcode-description">
+                                Configurá las velocidades de planificación y generá
+                                automáticamente las instrucciones para nuestra CNC.
+                            </p>
+
+                            {/* CONFIGURACION DE VELOCIDADES */}
+
+                            <div className="automation-fields">
+
+                                <div className="automation-field">
+
+                                    <label htmlFor="feed-rate">
+                                        <Gauge size={14} />
+                                        Velocidad de dibujo (mm/min)
+                                    </label>
+
+                                    <input
+                                        id="feed-rate"
+                                        type="number"
+                                        min="1"
+                                        max="5000"
+                                        value={feedRate}
+                                        onChange={(event) => {
+
+                                            setFeedRate(
+                                                event.target.value === ""
+                                                    ? ""
+                                                    : Number(event.target.value)
+                                            );
+
+                                        }}
+                                    />
+
+                                </div>
+
+                                <div className="automation-field">
+
+                                    <label htmlFor="rapid-rate">
+                                        <Gauge size={14} />
+                                        Velocidad rápida (mm/min)
+                                    </label>
+
+                                    <input
+                                        id="rapid-rate"
+                                        type="number"
+                                        min="1"
+                                        max="10000"
+                                        value={rapidRate}
+                                        onChange={(event) => {
+
+                                            setRapidRate(
+                                                event.target.value === ""
+                                                    ? ""
+                                                    : Number(event.target.value)
+                                            );
+
+                                        }}
+                                    />
+
+                                </div>
+
+                            </div>
+
+                            <div className="gcode-profile-info">
+
+                                <Info size={16} />
+
+                                <span>
+                                    M3 y M5 controlan el lápiz en nuestro perfil personalizado.
+                                    Las velocidades todavía no están calibradas con los motores.
+                                </span>
+
+                            </div>
+
+                            {/* RESULTADO */}
+
+                            {gcodeResult?.error ? (
+
+                                <div className="automation-error">
+
+                                    <AlertCircle size={18} />
+
+                                    <span>{gcodeResult.error}</span>
+
+                                </div>
+
+                            ) : gcodeResult ? (
+
+                                <>
+
+                                    {/* ESTADISTICAS GCODE */}
+
+                                    <div className="gcode-stats">
+
+                                        <div className="gcode-stat">
+                                            <span>Trayectorias</span>
+                                            <strong>
+                                                {gcodeResult.statistics.pathCount}
+                                            </strong>
+                                        </div>
+
+                                        <div className="gcode-stat">
+                                            <span>Movimientos G1</span>
+                                            <strong>
+                                                {gcodeResult.statistics.drawingMoves}
+                                            </strong>
+                                        </div>
+
+                                        <div className="gcode-stat">
+                                            <span>Movimientos G0</span>
+                                            <strong>
+                                                {gcodeResult.statistics.rapidMoves}
+                                            </strong>
+                                        </div>
+
+                                        <div className="gcode-stat">
+                                            <span>Distancia de dibujo</span>
+                                            <strong>
+                                                {gcodeResult.statistics.cuttingLength.toFixed(2)} mm
+                                            </strong>
+                                        </div>
+
+                                        <div className="gcode-stat">
+                                            <span>Traslados entre trazados</span>
+                                            <strong>
+                                                {gcodeResult.statistics.travelLength.toFixed(2)} mm
+                                            </strong>
+                                        </div>
+
+                                        <div className="gcode-stat">
+                                            <span>Tiempo teórico</span>
+                                            <strong>
+                                                <Clock size={13} />
+                                                {gcodeResult.statistics.formattedDuration}
+                                            </strong>
+                                        </div>
+
+                                    </div>
+
+                                    {/* VISUALIZACION DEL CODIGO */}
+
+                                    <div className="gcode-code-header">
+
+                                        <div>
+                                            <FileCode size={16} />
+                                            <span>CODIGO GENERADO</span>
+                                        </div>
+
+                                        <span>
+                                            {gcodeResult.statistics.lineCount} líneas
+                                        </span>
+
+                                    </div>
+
+                                    <textarea
+                                        className="gcode-preview"
+                                        value={gcodeResult.gcode}
+                                        readOnly
+                                        spellCheck={false}
+                                        rows={15}
+                                        aria-label="Previsualizacion del G-code generado"
+                                    />
+
+                                    {/* DESCARGA */}
+
+                                    <div className="gcode-download-area">
+
+                                        <button
+                                            type="button"
+                                            className="download-gcode-button"
+                                            onClick={handleDownloadGCode}
+                                        >
+
+                                            <Download size={17} />
+
+                                            Descargar archivo G-code
+
+                                        </button>
+
+                                        <span>
+                                            {(gcodeResult.statistics.fileSize / 1024).toFixed(2)} KB
+                                        </span>
+
+                                    </div>
+
+                                </>
+
+                            ) : (
+
+                                <div className="statistics-empty">
+
+                                    <Code2 size={25} />
+
+                                    <p>
+                                        G-code todavía no disponible.
+                                    </p>
+
+                                    <span>
+                                        Importá un SVG válido y verificá que entre en el área virtual.
+                                    </span>
+
+                                </div>
+
+                            )}
+
+                        </section>
+
 
                     </section>
 
