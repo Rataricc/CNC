@@ -1,5 +1,12 @@
+//import { useMemo, useRef, useState } from "react";
 
-import { useMemo, useRef, useState } from "react";
+import {
+    useMemo,
+    useRef,
+    useState,
+    useEffect,
+} from "react";
+
 
 import {
     Upload,
@@ -27,6 +34,12 @@ import { parseSvgText } from "../services/svgParser";
 import WorkArea from "../components/automation/WorkArea";
 
 import { generateGCode } from "../services/gcodeGenerator";
+
+import JobConsole from "../components/automation/JobConsole";
+
+import { parseGCode } from "../services/gcodeParser";
+
+import { useJobManager } from "../hooks/useJobManager";
 
 
 export default function Automation() {
@@ -72,6 +85,28 @@ export default function Automation() {
     const [feedRate, setFeedRate] = useState(300);
 
     const [rapidRate, setRapidRate] = useState(600);
+
+    // ==========================================
+    // JOB MANAGER
+    // ==========================================
+
+    const {
+        jobState,
+        simulationSpeed,
+        setSimulationSpeed,
+
+        loadJob,
+        start,
+        pause,
+        stop,
+        step,
+        reset,
+
+    } = useJobManager();
+
+    // Error de validacion del trabajo
+
+    const [prepareError, setPrepareError] = useState("");
 
     // ==========================================
     // IMPORTAR ARCHIVO
@@ -156,6 +191,87 @@ export default function Automation() {
     // CALCULOS DE ESCALA Y POSICION
     // ==========================================
 
+    // const dimensions = useMemo(() => {
+
+    //     if (!drawing) return null;
+
+    //     const maxDimension = Math.max(
+    //         drawing.bounds.width,
+    //         drawing.bounds.height
+    //     );
+
+    //     if (maxDimension <= 0) return null;
+
+    //     const scale = drawingSize / maxDimension;
+
+    //     const width =
+    //         drawing.bounds.width * scale;
+
+    //     const height =
+    //         drawing.bounds.height * scale;
+
+    //     const maxX = originX + width;
+    //     const maxY = originY + height;
+
+    //     const fits = (
+
+    //         Number.isFinite(scale) &&
+    //         scale > 0 &&
+
+    //         originX >= 0 &&
+    //         originY >= 0 &&
+
+    //         maxX <= workWidth &&
+    //         maxY <= workHeight
+
+    //     );
+
+    //     const paths = drawing.paths.map((path) => ({
+
+    //         ...path,
+
+    //         points: path.points.map((point) => ({
+
+    //             x: originX + point.x * scale,
+
+    //             y: originY + point.y * scale,
+
+    //         })),
+
+    //     }));
+
+
+    //     // ==========================================
+    //     // VALIDAR Y PREPARAR TRABAJO
+    //     // ==========================================
+
+    //     return {
+
+    //         scale,
+    //         width,
+    //         height,
+    //         fits,
+    //         paths,
+
+    //         sourceWidth: drawing.bounds.width,
+    //         sourceHeight: drawing.bounds.height,
+
+    //     };
+
+    // }, [
+    //     drawing,
+    //     drawingSize,
+    //     originX,
+    //     originY,
+    //     workWidth,
+    //     workHeight,
+    // ]);
+
+
+    // ==========================================
+    // CALCULOS DE ESCALA Y POSICION
+    // ==========================================
+
     const dimensions = useMemo(() => {
 
         if (!drawing) return null;
@@ -165,7 +281,16 @@ export default function Automation() {
             drawing.bounds.height
         );
 
-        if (maxDimension <= 0) return null;
+        if (
+            !Number.isFinite(maxDimension) ||
+            maxDimension <= 0 ||
+            !Number.isFinite(drawingSize) ||
+            drawingSize <= 0 ||
+            !Number.isFinite(originX) ||
+            !Number.isFinite(originY)
+        ) {
+            return null;
+        }
 
         const scale = drawingSize / maxDimension;
 
@@ -180,11 +305,13 @@ export default function Automation() {
 
         const fits = (
 
-            Number.isFinite(scale) &&
             scale > 0 &&
 
             originX >= 0 &&
             originY >= 0 &&
+
+            Number.isFinite(workWidth) &&
+            Number.isFinite(workHeight) &&
 
             maxX <= workWidth &&
             maxY <= workHeight
@@ -227,6 +354,7 @@ export default function Automation() {
         workHeight,
     ]);
 
+
     // ==========================================
     // LONGITUD DE TRAYECTORIA EN MM
     // ==========================================
@@ -267,7 +395,19 @@ export default function Automation() {
 
     );
 
-    const canGeneratePreview = (
+    // ==========================================
+    // VALIDAR PREVISUALIZACION
+    // ==========================================
+
+    // const canGeneratePreview = (
+
+    //     drawing &&
+    //     dimensions &&
+    //     dimensions.fits &&
+    //     validConfiguration
+
+    // );
+    const canGeneratePreview = Boolean(
 
         drawing &&
         dimensions &&
@@ -340,6 +480,96 @@ export default function Automation() {
         rapidRate,
     ]);
 
+
+    // ==========================================
+    // VALIDAR Y PREPARAR TRABAJO
+    // ==========================================
+
+    function handlePrepareJob() {
+
+        setPrepareError("");
+
+        if (
+            !canGenerateGCode ||
+            !gcodeResult ||
+            gcodeResult.error
+        ) {
+
+            setPrepareError(
+                "Primero debes generar un G-code valido."
+            );
+
+            return;
+
+        }
+
+        try {
+
+            const parsedJob = parseGCode(
+
+                gcodeResult.gcode,
+
+                {
+                    workWidth,
+                    workHeight,
+                    rapidRate,
+                }
+
+            );
+
+            loadJob(
+                parsedJob,
+                gcodeResult.gcode
+            );
+
+        } catch (error) {
+
+            setPrepareError(error.message);
+
+        }
+
+    }
+
+    // ==========================================
+    // COMPROBAR SI EL TRABAJO SIGUE ACTUALIZADO
+    // ==========================================
+
+    /*
+        Ejemplos: 
+            - Si el G-code actual coincide con el trabajo preparado, devuelve true.
+            - Si modificamos el dibujo y cambia el G-code, devuelve false.
+            - Si todavía no preparamos nada, devuelve false.
+    */
+
+    const isPrepared = Boolean(
+
+        gcodeResult?.gcode &&
+
+        jobState.sourceGCode === gcodeResult.gcode
+
+    );
+
+    // ==========================================
+    // DETECTAR CAMBIOS DURANTE LA SIMULACION
+    // ==========================================
+
+    useEffect(() => {
+
+        if (
+            jobState.status === "RUNNING" &&
+            jobState.sourceGCode !== gcodeResult?.gcode
+        ) {
+
+            pause();
+
+        }
+
+    }, [
+        jobState.status,
+        jobState.sourceGCode,
+        gcodeResult?.gcode,
+        pause,
+    ]);
 
     // ==========================================
     // DESCARGAR ARCHIVO G-CODE
@@ -737,6 +967,16 @@ export default function Automation() {
 
                         </div>
 
+                        {/* <WorkArea
+                            workWidth={validConfiguration ? workWidth : 100}
+                            workHeight={validConfiguration ? workHeight : 100}
+                            paths={drawing ? dimensions?.paths || [] : []}
+                            originX={originX}
+                            originY={originY}
+                            scale={dimensions?.scale || 1}
+                            fits={Boolean(canGeneratePreview)}
+                        /> */}
+
                         <WorkArea
                             workWidth={validConfiguration ? workWidth : 100}
                             workHeight={validConfiguration ? workHeight : 100}
@@ -745,6 +985,7 @@ export default function Automation() {
                             originY={originY}
                             scale={dimensions?.scale || 1}
                             fits={Boolean(canGeneratePreview)}
+                            simulation={isPrepared ? jobState : null}
                         />
 
                         {drawing && dimensions && (
@@ -779,6 +1020,45 @@ export default function Automation() {
                             </div>
 
                         ))}
+
+
+                        {/* ==========================================
+                                        JOB MANAGER
+                            ========================================== */}
+
+                        <JobConsole
+
+                            jobState={jobState}
+
+                            isPrepared={isPrepared}
+
+                            canPrepare={Boolean(
+                                canGenerateGCode &&
+                                gcodeResult &&
+                                !gcodeResult.error
+                            )}
+
+                            prepareError={prepareError}
+
+                            onPrepare={handlePrepareJob}
+
+                            onStart={start}
+
+                            onPause={pause}
+
+                            onResume={start}
+
+                            onStep={step}
+
+                            onStop={stop}
+
+                            onReset={reset}
+
+                            simulationSpeed={simulationSpeed}
+
+                            onSimulationSpeedChange={setSimulationSpeed}
+
+                        />
 
                     </section>
 
@@ -883,8 +1163,8 @@ export default function Automation() {
 
 
                         {/* ==========================================
-    GENERADOR G-CODE
-========================================== */}
+                                        GENERADOR G-CODE
+                            ========================================== */}
 
                         <section className="automation-panel gcode-panel">
 

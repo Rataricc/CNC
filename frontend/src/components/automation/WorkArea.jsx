@@ -7,6 +7,7 @@ export default function WorkArea({
     originY,
     scale,
     fits,
+    simulation,
 }) {
 
     const verticalLines = Array.from(
@@ -167,6 +168,82 @@ export default function WorkArea({
                         );
 
                     })}
+
+                    {/* ==========================================
+                            TRAYECTORIAS YA EJECUTADAS
+                        ========================================== */}
+
+                    {simulation?.completedSegments.map((segment, index) => (
+
+                        <line
+                            key={`completed-${index}`}
+                            x1={segment.from.x}
+                            y1={workHeight - segment.from.y}
+                            x2={segment.to.x}
+                            y2={workHeight - segment.to.y}
+                            stroke="#42D69D"
+                            strokeWidth="1.05"
+                            strokeLinecap="round"
+                            vectorEffect="non-scaling-stroke"
+                        />
+
+                    ))}
+
+                    {/* ==========================================
+                                MOVIMIENTO EN CURSO
+                        ========================================== */}
+
+                    {simulation?.activeMove?.draw && (
+
+                        <line
+                            x1={simulation.activeMove.from.x}
+                            y1={
+                                workHeight - simulation.activeMove.from.y
+                            }
+                            x2={simulation.position.x}
+                            y2={
+                                workHeight - simulation.position.y
+                            }
+                            stroke="#F4C76B"
+                            strokeWidth="1.25"
+                            strokeLinecap="round"
+                            vectorEffect="non-scaling-stroke"
+                        />
+
+                    )}
+
+                    {/* ==========================================
+                            POSICION ACTUAL DEL LAPIZ
+                        ========================================== */}
+
+                    {simulation && simulation.status !== "IDLE" && (
+
+                        <g>
+
+                            <circle
+                                cx={simulation.position.x}
+                                cy={workHeight - simulation.position.y}
+                                r="1.35"
+                                fill="#F4C76B"
+                                stroke="#ffffff"
+                                strokeWidth="0.2"
+                                vectorEffect="non-scaling-stroke"
+                            />
+
+                            <circle
+                                cx={simulation.position.x}
+                                cy={workHeight - simulation.position.y}
+                                r="2.4"
+                                fill="none"
+                                stroke="#F4C76B"
+                                strokeWidth="0.35"
+                                opacity="0.7"
+                                vectorEffect="non-scaling-stroke"
+                            />
+
+                        </g>
+
+                    )}
 
                 </svg>
 

@@ -2475,3 +2475,493 @@
   }
 
 }
+
+
+/* ==========================================
+   CNC JOB MANAGER
+========================================== */
+
+.job-console {
+  min-width: 0;
+}
+
+.job-description {
+  margin-top: 12px;
+  color: #8798af;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.job-simulation-notice {
+  margin-top: 17px;
+  padding: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #edbd79;
+  background: #382d20;
+  border: 1px solid #6b5132;
+  border-radius: 8px;
+}
+
+.job-simulation-notice>svg {
+  min-width: 17px;
+  margin-top: 1px;
+}
+
+.job-simulation-notice strong {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.7px;
+}
+
+.job-simulation-notice span {
+  display: block;
+  margin-top: 5px;
+  color: #c8ad88;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* ==========================================
+   PREPARE JOB
+========================================== */
+
+.job-prepare-area {
+  margin-top: 17px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #0b1523;
+  border: 1px solid #273a51;
+  border-radius: 8px;
+}
+
+.job-prepare-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.job-prepare-info>svg {
+  color: #83b4ff;
+  min-width: 19px;
+}
+
+.job-prepare-info strong {
+  display: block;
+  color: #dbe5f2;
+  font-size: 10px;
+}
+
+.job-prepare-info span {
+  display: block;
+  margin-top: 5px;
+  color: #8294aa;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.job-prepare-button {
+  min-height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: white;
+  background: #286fcf;
+  border: 1px solid #4b8be2;
+  border-radius: 7px;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.job-prepare-button:hover:not(:disabled) {
+  background: #3883ed;
+}
+
+.job-prepare-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.job-stale-warning {
+  margin-top: 11px;
+  padding: 10px;
+  color: #edbc78;
+  background: #352a1e;
+  border: 1px solid #665035;
+  border-radius: 7px;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* ==========================================
+   JOB STATUS
+========================================== */
+
+.job-status-section {
+  margin-top: 21px;
+  padding: 15px;
+  background: #0b1523;
+  border: 1px solid #28394f;
+  border-radius: 9px;
+}
+
+.job-status-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.job-status-heading>span {
+  color: #8c9eb5;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.8px;
+}
+
+.job-status-badge {
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #9baac0;
+  background: #1d2a3c;
+  border: 1px solid #37475b;
+  border-radius: 20px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.job-status-badge>span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.job-status-badge.ready {
+  color: #77b3ff;
+  background: #1a3453;
+  border-color: #365e8b;
+}
+
+.job-status-badge.running {
+  color: #58dca7;
+  background: #183a30;
+  border-color: #30634e;
+}
+
+.job-status-badge.paused {
+  color: #f0c27d;
+  background: #3a2e21;
+  border-color: #725431;
+}
+
+.job-status-badge.completed {
+  color: #62dcab;
+  background: #183a30;
+  border-color: #30634e;
+}
+
+.job-status-badge.stopped {
+  color: #ff999c;
+  background: #3c242d;
+  border-color: #79434d;
+}
+
+.job-progress-track {
+  height: 8px;
+  margin-top: 18px;
+  overflow: hidden;
+  background: #26354a;
+  border-radius: 20px;
+}
+
+.job-progress-value {
+  height: 100%;
+  background: linear-gradient(90deg, #286dd1, #43d5a0);
+  border-radius: 20px;
+  transition: width 0.08s linear;
+}
+
+.job-progress-labels {
+  margin-top: 9px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #8495ac;
+  font-size: 9px;
+}
+
+/* ==========================================
+   JOB POSITION
+========================================== */
+
+.job-machine-info {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.job-data-card {
+  min-width: 0;
+  padding: 12px;
+  background: #111e2e;
+  border: 1px solid #2a3a50;
+  border-radius: 8px;
+}
+
+.job-data-card>div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8b9eb7;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.4px;
+}
+
+.job-data-card>div svg {
+  color: #79aaff;
+}
+
+.job-data-card>strong {
+  display: block;
+  margin-top: 10px;
+  color: #e6effb;
+  font-size: 18px;
+  font-family: Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.job-data-card>strong.pen-active {
+  color: #64dbaa;
+}
+
+.job-data-card>strong.pen-inactive {
+  color: #83adf0;
+}
+
+.job-data-card>span {
+  display: block;
+  margin-top: 5px;
+  color: #788ba2;
+  font-size: 8px;
+}
+
+/* ==========================================
+   JOB DETAILS
+========================================== */
+
+.job-details {
+  margin-top: 15px;
+  padding: 13px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  background: #0b1523;
+  border: 1px solid #26394f;
+  border-radius: 8px;
+}
+
+.job-details>div span {
+  display: block;
+  color: #8191a6;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.job-details>div strong {
+  display: block;
+  margin-top: 6px;
+  color: #dfe9f6;
+  font-size: 13px;
+}
+
+/* ==========================================
+   SIMULATION SPEED
+========================================== */
+
+.job-speed-control {
+  margin-top: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.job-speed-control label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #99a9bd;
+  font-size: 10px;
+}
+
+.job-speed-control label svg {
+  color: #77aaff;
+}
+
+.job-speed-control select {
+  max-width: 190px;
+  min-width: 0;
+  height: 37px;
+  padding: 0 9px;
+  color: #e0eaf7;
+  background: #101e30;
+  border: 1px solid #354a65;
+  border-radius: 7px;
+  outline: none;
+  font-size: 9px;
+}
+
+.job-speed-control select:disabled {
+  opacity: 0.55;
+}
+
+/* ==========================================
+   EXECUTION CONTROLS
+========================================== */
+
+.job-controls {
+  margin-top: 17px;
+  padding-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  border-top: 1px solid #28394e;
+}
+
+.job-button {
+  min-height: 41px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 750;
+  transition: 0.2s ease;
+}
+
+.job-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.job-button.start {
+  color: #ffffff;
+  background: #207c5c;
+  border-color: #339c75;
+}
+
+.job-button.start:hover:not(:disabled) {
+  background: #2b9971;
+}
+
+.job-button.pause {
+  color: #f1c37f;
+  background: #3d3020;
+  border-color: #785934;
+}
+
+.job-button.step {
+  color: #91b9f2;
+  background: #1b3453;
+  border-color: #365983;
+}
+
+.job-button.stop {
+  color: #ff9da0;
+  background: #3d242d;
+  border-color: #79424e;
+}
+
+.job-button.reset {
+  color: #afbdd0;
+  background: #202e40;
+  border-color: #384b63;
+}
+
+/* ==========================================
+   COMPLETED MESSAGE
+========================================== */
+
+.job-completed-message {
+  margin-top: 16px;
+  padding: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #63dbaa;
+  background: #18392f;
+  border: 1px solid #30644f;
+  border-radius: 8px;
+}
+
+.job-completed-message>div {
+  min-width: 0;
+}
+
+.job-completed-message strong {
+  display: block;
+  font-size: 10px;
+}
+
+.job-completed-message span {
+  display: block;
+  margin-top: 4px;
+  color: #9cc8b4;
+  font-size: 9px;
+}
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 600px) {
+
+  .job-prepare-area {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .job-prepare-button {
+    width: 100%;
+  }
+
+  .job-machine-info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .job-data-card:last-child {
+    grid-column: span 2;
+  }
+
+  .job-progress-labels {
+    flex-direction: column;
+  }
+
+  .job-speed-control {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .job-speed-control select {
+    max-width: none;
+    width: 100%;
+  }
+
+}
