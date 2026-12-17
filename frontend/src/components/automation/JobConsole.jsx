@@ -24,6 +24,7 @@ import {
     AlertCircle,
     RefreshCw,
     FileCode,
+    Route,
 } from "lucide-react";
 
 // ==========================================
@@ -102,7 +103,7 @@ export default function JobConsole({
     onSimulationSpeedChange,
 
 }) {
-    
+
     const hasJob = Boolean(
         jobState.commands.length > 0
     );
@@ -373,8 +374,128 @@ export default function JobConsole({
                             : 0}
                     </strong>
                 </div>
-
             </div>
+
+
+            {/* ==========================================
+                        MOTION PLANNER INFORMATION
+                ========================================== */}
+
+            {hasJob && jobState.statistics && (
+
+                <div className="motion-planner-panel">
+
+                    <div className="motion-planner-heading">
+
+                        <Activity size={17} />
+
+                        <strong>COORDINACION DE MOVIMIENTOS</strong>
+
+                    </div>
+
+                    <div className="motion-planner-grid">
+
+                        <div>
+                            <span>Velocidad máxima X</span>
+
+                            <strong>
+                                {jobState.statistics.maxAxisSpeedX?.toFixed(2) ?? "--"}
+                            </strong>
+
+                            <small>mm/min</small>
+                        </div>
+
+                        <div>
+                            <span>Velocidad máxima Y</span>
+
+                            <strong>
+                                {jobState.statistics.maxAxisSpeedY?.toFixed(2) ?? "--"}
+                            </strong>
+
+                            <small>mm/min</small>
+                        </div>
+
+                        <div>
+                            <span>Tiempo teórico</span>
+
+                            <strong>
+                                {jobState.statistics.estimatedDurationSeconds?.toFixed(2) ?? "--"}
+                            </strong>
+
+                            <small>segundos</small>
+                        </div>
+
+                        <div>
+                            <span>Movimientos</span>
+
+                            <strong>
+                                {jobState.statistics.movementCount ?? "--"}
+                            </strong>
+
+                            <small>segmentos XY</small>
+                        </div>
+
+                    </div>
+
+
+                    {/* ==========================================
+    DISCRETE STEP PLANNING
+========================================== */}
+
+                    <div className="step-planner-summary">
+
+                        <div className="step-planner-title">
+
+                            <Route size={16} />
+
+                            <strong>PLANIFICACION DISCRETA DDA</strong>
+
+                        </div>
+
+                        <div className="step-planner-grid">
+
+                            <div>
+                                <span>Pasos calculados X</span>
+
+                                <strong>
+                                    {jobState.statistics.totalXSteps ?? 0}
+                                </strong>
+                            </div>
+
+                            <div>
+                                <span>Pasos calculados Y</span>
+
+                                <strong>
+                                    {jobState.statistics.totalYSteps ?? 0}
+                                </strong>
+                            </div>
+
+                            <div>
+                                <span>Eventos de sincronizacion</span>
+
+                                <strong>
+                                    {jobState.statistics.totalStepEvents ?? 0}
+                                </strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div className="planner-warning">
+
+                        <AlertCircle size={15} />
+
+                        <span>
+                            Planificación geométrica virtual. Pasos/mm y aceleraciones
+                            físicas todavía no están calibrados.
+                        </span>
+
+                    </div>
+
+                </div>
+
+            )}
 
             {/* VELOCIDAD DE SIMULACION */}
 

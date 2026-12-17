@@ -464,15 +464,22 @@ export function parseGCode(
 
                 const isRapid = state.motionMode === 0;
 
-                if (!isRapid && state.feedRate === null) {
+                // if (!isRapid && state.feedRate === null) {
+
+                //     throwLineError(
+                //         lineNumber,
+                //         "El movimiento G1 necesita una velocidad F."
+                //     );
+
+                // }
+                if (isRapid && state.penDown) {
 
                     throwLineError(
                         lineNumber,
-                        "El movimiento G1 necesita una velocidad F."
+                        "No se permite un movimiento G0 con el lapiz abajo. Utiliza M5 antes de G0."
                     );
-
                 }
-
+                
                 const command = {
 
                     type: "MOVE",

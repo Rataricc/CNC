@@ -450,9 +450,22 @@ export function useJobManager() {
 
                     const feedRate = command.feedRate;
 
+                    // const durationMs = Math.max(
+                    //     120,
+                    //     (command.distance / feedRate) * 60000
+                    // );
+                    const plannedDuration = command.plan?.durationSeconds;
+
                     const durationMs = Math.max(
+
                         120,
-                        (command.distance / feedRate) * 60000
+
+                        Number.isFinite(plannedDuration)
+
+                            ? plannedDuration * 1000
+
+                            : (command.distance / feedRate) * 60000
+
                     );
 
                     runtime.activeMove = {

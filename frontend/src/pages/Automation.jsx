@@ -41,6 +41,8 @@ import { parseGCode } from "../services/gcodeParser";
 
 import { useJobManager } from "../hooks/useJobManager";
 
+import { planMotion } from "../services/motionPlanner";
+
 
 export default function Automation() {
 
@@ -485,6 +487,51 @@ export default function Automation() {
     // VALIDAR Y PREPARAR TRABAJO
     // ==========================================
 
+    // function handlePrepareJob() {
+
+    //     setPrepareError("");
+
+    //     if (
+    //         !canGenerateGCode ||
+    //         !gcodeResult ||
+    //         gcodeResult.error
+    //     ) {
+
+    //         setPrepareError(
+    //             "Primero debes generar un G-code valido."
+    //         );
+
+    //         return;
+
+    //     }
+
+    //     try {
+
+    //         const parsedJob = parseGCode(
+
+    //             gcodeResult.gcode,
+
+    //             {
+    //                 workWidth,
+    //                 workHeight,
+    //                 rapidRate,
+    //             }
+
+    //         );
+
+    //         loadJob(
+    //             parsedJob,
+    //             gcodeResult.gcode
+    //         );
+
+    //     } catch (error) {
+
+    //         setPrepareError(error.message);
+
+    //     }
+
+    // }
+
     function handlePrepareJob() {
 
         setPrepareError("");
@@ -505,6 +552,10 @@ export default function Automation() {
 
         try {
 
+            // ========================================
+            // PASO 1: INTERPRETAR G-CODE
+            // ========================================
+
             const parsedJob = parseGCode(
 
                 gcodeResult.gcode,
@@ -517,8 +568,52 @@ export default function Automation() {
 
             );
 
-            loadJob(
+            // ========================================
+            // PASO 2: PLANIFICAR MOVIMIENTOS
+            // ========================================
+
+            // const plannedJob = planMotion(
+
+            //     parsedJob,
+
+            //     {
+            //         workWidth,
+            //         workHeight,
+
+            //         maxFeedRate: 5000,
+            //         maxRapidRate: 10000,
+
+            //     }
+
+            // );
+
+            const plannedJob = planMotion(
+
                 parsedJob,
+
+                {
+                    workWidth,
+                    workHeight,
+
+                    maxFeedRate: 5000,
+                    maxRapidRate: 10000,
+
+                    // Resolucion de prueba.
+                    // NO representa la calibracion real de la CNC.
+
+                    virtualStepsPerMmX: 10,
+                    virtualStepsPerMmY: 10,
+
+                }
+
+            );
+
+            // ========================================
+            // PASO 3: CARGAR TRABAJO
+            // ========================================
+
+            loadJob(
+                plannedJob,
                 gcodeResult.gcode
             );
 
