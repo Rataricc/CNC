@@ -128,12 +128,14 @@ export default function JobConsole({
     //     : "IDLE";
 
     const isRunning = status === "RUNNING";
-
     const isPaused = status === "PAUSED";
-
     const isReady = status === "READY";
 
-    const canStep = isReady || isPaused;
+    //const canStep = isReady || isPaused;
+    const canStep = (
+        isReady ||
+        (isPaused && !jobState.activeMove)
+    );
 
     const currentCommand =
         hasJob

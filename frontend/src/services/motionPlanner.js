@@ -11,6 +11,7 @@
 import { createStepPlan } from "./stepPlanner";
 
 const EPSILON = 0.000001;
+const MAX_TOTAL_STEP_EVENTS = 20000;
 
 // ==========================================
 // VALIDAR POSICION
@@ -307,6 +308,14 @@ export function planMotion(
         totalYSteps += stepPlan.absY;
 
         totalStepEvents += stepPlan.totalEvents;
+        
+        if (totalStepEvents > MAX_TOTAL_STEP_EVENTS) {
+
+            throw new Error(
+                "El trabajo supera los 20.000 eventos permitidos para la simulacion."
+            );
+
+        }
 
         const maximumSpeed = command.mode === "G0"
             ? maxRapidRate
@@ -407,7 +416,7 @@ export function planMotion(
             rapidDurationSeconds,
             maxAxisSpeedX,
             maxAxisSpeedY,
-            
+
             totalXSteps,
             totalYSteps,
             totalStepEvents,

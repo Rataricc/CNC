@@ -193,7 +193,7 @@ export default function WorkArea({
                                 MOVIMIENTO EN CURSO
                         ========================================== */}
 
-                    {simulation?.activeMove?.draw && (
+                    {/* {simulation?.activeMove?.draw && (
 
                         <line
                             x1={simulation.activeMove.from.x}
@@ -210,7 +210,7 @@ export default function WorkArea({
                             vectorEffect="non-scaling-stroke"
                         />
 
-                    )}
+                    )} */}
 
                     {/* ==========================================
                             POSICION ACTUAL DEL LAPIZ

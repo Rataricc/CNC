@@ -1,6 +1,3 @@
-//hook de ejecución
-//Este hook tendrá toda la lógica de ejecución simulada. No vamos a mezclar temporizadores ni estados de ejecución con los componentes visuales.
-
 import {
     useCallback,
     useEffect,
@@ -8,8 +5,12 @@ import {
     useState,
 } from "react";
 
+import {
+    getStepEvent,
+} from "../services/stepPlanner";
+
 // ==========================================
-// CONFIGURACION DEL SIMULADOR
+// CONFIGURACION
 // ==========================================
 
 const TICK_MS = 40;
@@ -50,7 +51,27 @@ function createInitialRuntime() {
 }
 
 // ==========================================
-// PUBLICAR ESTADO PARA REACT
+// POSICION CUANTIZADA
+// ==========================================
+
+function getQuantizedPosition(
+    xSteps,
+    ySteps,
+    stepPlan
+) {
+
+    return {
+
+        x: xSteps / stepPlan.stepsPerMmX,
+
+        y: ySteps / stepPlan.stepsPerMmY,
+
+    };
+
+}
+
+// ==========================================
+// PUBLICAR ESTADO
 // ==========================================
 
 function createSnapshot(runtime) {
@@ -65,7 +86,10 @@ function createSnapshot(runtime) {
 
         ? Math.min(
             100,
-            ((runtime.commandIndex + currentProgress) / total) * 100
+            (
+                (runtime.commandIndex + currentProgress) /
+                total
+            ) * 100
         )
 
         : 0;
@@ -105,7 +129,7 @@ export function useJobManager() {
     const [simulationSpeed, setSimulationSpeed] = useState(5);
 
     // ========================================
-    // PUBLICAR CAMBIOS
+    // ACTUALIZAR INTERFAZ
     // ========================================
 
     const publish = useCallback(() => {
@@ -117,7 +141,7 @@ export function useJobManager() {
     }, []);
 
     // ========================================
-    // CARGAR TRABAJO VALIDADO
+    // CARGAR TRABAJO
     // ========================================
 
     const loadJob = useCallback((parsedJob, sourceGCode) => {
@@ -129,7 +153,39 @@ export function useJobManager() {
         ) {
 
             throw new Error(
-                "No hay instrucciones validas para preparar."
+                "No existen instrucciones para preparar."
+            );
+
+        }
+
+        // Comprobar que todos los movimientos
+        // tengan una planificacion DDA.
+
+        const invalidCommand = parsedJob.commands.find(
+            (command) => {
+
+                if (command.type === "MOVE") {
+
+                    const plan = command.plan?.stepPlan;
+
+                    return (
+                        !plan ||
+                        !Number.isInteger(plan.totalEvents) ||
+                        !Number.isFinite(plan.stepsPerMmX) ||
+                        !Number.isFinite(plan.stepsPerMmY)
+                    );
+
+                }
+
+                return !["PEN", "END"].includes(command.type);
+
+            }
+        );
+
+        if (invalidCommand) {
+
+            throw new Error(
+                "El trabajo contiene instrucciones sin planificacion DDA valida."
             );
 
         }
@@ -162,7 +218,9 @@ export function useJobManager() {
             runtime.status !== "READY" &&
             runtime.status !== "PAUSED"
         ) {
+
             return;
+
         }
 
         runtime.status = "RUNNING";
@@ -201,36 +259,13 @@ export function useJobManager() {
             runtime.status !== "RUNNING" &&
             runtime.status !== "PAUSED"
         ) {
+
             return;
-        }
-
-        // Conservamos el tramo recorrido hasta el momento
-        // si el lápiz estaba dibujando.
-
-        if (
-            runtime.activeMove &&
-            runtime.activeMove.draw
-        ) {
-
-            const from = runtime.activeMove.from;
-
-            const to = runtime.position;
-
-            const distance = Math.hypot(
-                to.x - from.x,
-                to.y - from.y
-            );
-
-            if (distance > 0.001) {
-
-                runtime.completedSegments = [
-                    ...runtime.completedSegments,
-                    { from, to },
-                ];
-
-            }
 
         }
+
+        // Conservamos la ultima posicion alcanzada
+        // por los eventos DDA ejecutados.
 
         runtime.activeMove = null;
 
@@ -243,7 +278,7 @@ export function useJobManager() {
     }, [publish]);
 
     // ========================================
-    // EJECUTAR UNA SOLA INSTRUCCION
+    // EJECUTAR UNA INSTRUCCION COMPLETA
     // ========================================
 
     const step = useCallback(() => {
@@ -254,7 +289,9 @@ export function useJobManager() {
             runtime.status !== "READY" &&
             runtime.status !== "PAUSED"
         ) {
+
             return;
+
         }
 
         const command =
@@ -276,28 +313,71 @@ export function useJobManager() {
 
         if (command.type === "MOVE") {
 
-            if (command.draw) {
+            const stepPlan = command.plan.stepPlan;
 
-                runtime.completedSegments = [
-                    ...runtime.completedSegments,
-                    {
-                        from: command.from,
-                        to: command.to,
-                    },
-                ];
+            // Posicion inicial cuantizada.
+
+            runtime.position = getQuantizedPosition(
+                stepPlan.startXSteps,
+                stepPlan.startYSteps,
+                stepPlan
+            );
+
+            // Ejecutamos todos los eventos DDA
+            // de esta instruccion.
+
+            for (
+                let i = 0;
+                i < stepPlan.totalEvents;
+                i++
+            ) {
+
+                const event = getStepEvent(
+                    stepPlan,
+                    i
+                );
+
+                const previous = {
+                    ...runtime.position,
+                };
+
+                const next = getQuantizedPosition(
+                    event.positionXSteps,
+                    event.positionYSteps,
+                    stepPlan
+                );
+
+                if (
+                    command.draw &&
+                    runtime.penDown
+                ) {
+
+                    runtime.completedSegments.push({
+
+                        from: previous,
+
+                        to: next,
+
+                    });
+
+                }
+
+                runtime.position = next;
 
             }
 
-            runtime.position = {
-                ...command.to,
-            };
+            // Asegurar posicion final cuantizada.
 
-            runtime.activeMove = null;
+            runtime.position = getQuantizedPosition(
+                stepPlan.targetXSteps,
+                stepPlan.targetYSteps,
+                stepPlan
+            );
 
         }
 
         // ----------------------------------------
-        // SERVO
+        // CONTROL DEL LAPIZ
         // ----------------------------------------
 
         else if (command.type === "PEN") {
@@ -370,7 +450,7 @@ export function useJobManager() {
     }, [publish]);
 
     // ========================================
-    // PROCESAMIENTO DE MOVIMIENTOS
+    // PROCESAMIENTO DDA
     // ========================================
 
     const tick = useCallback(() => {
@@ -383,15 +463,13 @@ export function useJobManager() {
 
         let operations = 0;
 
-        // Procesamos instrucciones instantaneas
-        // y movimientos sin bloquear el navegador.
+        // Limite de instrucciones instantaneas
+        // procesadas en un mismo ciclo.
 
         while (
-            operations < 100 &&
-            runtime.status === "RUNNING"
+            runtime.status === "RUNNING" &&
+            operations < 100
         ) {
-
-            operations++;
 
             // --------------------------------------
             // OBTENER PROXIMA INSTRUCCION
@@ -422,12 +500,14 @@ export function useJobManager() {
 
                     runtime.commandIndex++;
 
+                    operations++;
+
                     continue;
 
                 }
 
                 // ------------------------------------
-                // FIN DEL TRABAJO
+                // FINALIZAR
                 // ------------------------------------
 
                 if (command.type === "END") {
@@ -443,28 +523,56 @@ export function useJobManager() {
                 }
 
                 // ------------------------------------
-                // INICIAR MOVIMIENTO
+                // MOVIMIENTO
                 // ------------------------------------
 
                 if (command.type === "MOVE") {
 
-                    const feedRate = command.feedRate;
+                    const stepPlan = command.plan.stepPlan;
 
-                    // const durationMs = Math.max(
-                    //     120,
-                    //     (command.distance / feedRate) * 60000
-                    // );
-                    const plannedDuration = command.plan?.durationSeconds;
+                    runtime.position = getQuantizedPosition(
+
+                        stepPlan.startXSteps,
+
+                        stepPlan.startYSteps,
+
+                        stepPlan
+
+                    );
+
+                    // ----------------------------------
+                    // MOVIMIENTO SIN EVENTOS
+                    // ----------------------------------
+
+                    if (stepPlan.totalEvents === 0) {
+
+                        runtime.position = getQuantizedPosition(
+
+                            stepPlan.targetXSteps,
+
+                            stepPlan.targetYSteps,
+
+                            stepPlan
+
+                        );
+
+                        runtime.commandIndex++;
+
+                        operations++;
+
+                        continue;
+
+                    }
+
+                    // ----------------------------------
+                    // INICIAR MOVIMIENTO DDA
+                    // ----------------------------------
 
                     const durationMs = Math.max(
 
-                        120,
+                        1,
 
-                        Number.isFinite(plannedDuration)
-
-                            ? plannedDuration * 1000
-
-                            : (command.distance / feedRate) * 60000
+                        stepPlan.durationSeconds * 1000
 
                     );
 
@@ -472,9 +580,13 @@ export function useJobManager() {
 
                         ...command,
 
+                        stepPlan,
+
                         elapsedMs: 0,
 
                         durationMs,
+
+                        nextEventIndex: 0,
 
                         progress: 0,
 
@@ -485,7 +597,7 @@ export function useJobManager() {
             }
 
             // --------------------------------------
-            // ACTUALIZAR MOVIMIENTO
+            // ACTUALIZAR EVENTOS DEL MOVIMIENTO
             // --------------------------------------
 
             const movement = runtime.activeMove;
@@ -494,73 +606,144 @@ export function useJobManager() {
                 break;
             }
 
+            const stepPlan = movement.stepPlan;
+
+            const totalEvents = stepPlan.totalEvents;
+
+            const eventIntervalMs = (
+                movement.durationMs / totalEvents
+            );
+
+            // Tiempo transcurrido de simulacion.
+
             movement.elapsedMs += (
                 TICK_MS * simulationSpeed
             );
 
-            movement.progress = Math.min(
-                1,
-                movement.elapsedMs / movement.durationMs
+            // Cantidad de eventos que ya deberian
+            // haberse ejecutado.
+
+            const dueEvents = Math.min(
+
+                totalEvents,
+
+                Math.floor(
+                    movement.elapsedMs / eventIntervalMs
+                )
+
             );
 
-            const progress = movement.progress;
-
-            runtime.position = {
-
-                x:
-                    movement.from.x +
-                    (movement.to.x - movement.from.x) * progress,
-
-                y:
-                    movement.from.y +
-                    (movement.to.y - movement.from.y) * progress,
-
-            };
-
             // --------------------------------------
-            // MOVIMIENTO FINALIZADO
+            // EJECUTAR EVENTOS DDA PENDIENTES
             // --------------------------------------
 
-            if (progress >= 1) {
+            while (
+                movement.nextEventIndex < dueEvents
+            ) {
 
-                runtime.position = {
-                    ...movement.to,
+                const event = getStepEvent(
+
+                    stepPlan,
+
+                    movement.nextEventIndex
+
+                );
+
+                const previous = {
+                    ...runtime.position,
                 };
 
-                if (movement.draw) {
+                const next = getQuantizedPosition(
 
-                    runtime.completedSegments = [
-                        ...runtime.completedSegments,
-                        {
-                            from: movement.from,
-                            to: movement.to,
-                        },
-                    ];
+                    event.positionXSteps,
+
+                    event.positionYSteps,
+
+                    stepPlan
+
+                );
+
+                // Registrar cada pequeño desplazamiento
+                // del lápiz cuando esta dibujando.
+
+                if (
+                    movement.draw &&
+                    runtime.penDown
+                ) {
+
+                    runtime.completedSegments.push({
+
+                        from: previous,
+
+                        to: next,
+
+                    });
 
                 }
+
+                runtime.position = next;
+
+                movement.nextEventIndex++;
+
+            }
+
+            // --------------------------------------
+            // ACTUALIZAR PROGRESO
+            // --------------------------------------
+
+            movement.progress = (
+
+                movement.nextEventIndex / totalEvents
+
+            );
+
+            // --------------------------------------
+            // MOVIMIENTO TERMINADO
+            // --------------------------------------
+
+            if (
+                movement.nextEventIndex >= totalEvents
+            ) {
+
+                runtime.position = getQuantizedPosition(
+
+                    stepPlan.targetXSteps,
+
+                    stepPlan.targetYSteps,
+
+                    stepPlan
+
+                );
 
                 runtime.commandIndex++;
 
                 runtime.activeMove = null;
 
-                // Pasamos a la siguiente instruccion.
+                operations++;
+
+                // Continuamos con la siguiente instruccion.
 
                 continue;
 
             }
 
-            // Todavia esta realizando el movimiento.
+            // Todavia hay eventos DDA pendientes.
 
             break;
 
         }
 
+        // Publicamos el estado actualizado.
+
         publish();
 
-    }, [publish, simulationSpeed]);
+    }, [
+        publish,
+        simulationSpeed,
+    ]);
 
     // ========================================
-    // CICLO DEL SIMULADOR
+    // INTERVALO DE SIMULACION
     // ========================================
 
     useEffect(() => {
@@ -570,15 +753,23 @@ export function useJobManager() {
         }
 
         const timer = window.setInterval(
+
             tick,
+
             TICK_MS
+
         );
 
         return () => {
+
             window.clearInterval(timer);
+
         };
 
-    }, [jobState.status, tick]);
+    }, [
+        jobState.status,
+        tick,
+    ]);
 
     // ========================================
     // RESULTADO
@@ -605,5 +796,4 @@ export function useJobManager() {
         reset,
 
     };
-
 }
